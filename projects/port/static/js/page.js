@@ -7,14 +7,61 @@ function el(tag, cls, html) {
   return e;
 }
 
+// ---- Video loading -------------------------------------------------------------------------------
+// A video's file is requested only when it is about to scroll into view, and it plays only while it is on
+// screen, so the page never downloads or decodes all of its videos at once.
+const inView = new WeakSet();
+function tryPlay(v) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+function loadNow(v) {
+  if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; v.load(); }
+}
+const loadObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { loadNow(e.target); loadObserver.unobserve(e.target); } });
+}, { rootMargin: "800px" });
+const playObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting) {
+      inView.add(v); loadNow(v);
+      if (!v._sync && !v._userPaused) tryPlay(v);
+    } else {
+      inView.delete(v);
+      if (!v._sync) { v._autoPause = true; v.pause(); }
+    }
+  });
+}, { rootMargin: "50px" });
+function lazy(v, src) {
+  v.muted = true; v.setAttribute("playsinline", ""); v.preload = "auto";   // nothing is requested before src is set
+  v.dataset.src = src;
+  v.poster = src.replace(/\.mp4$/, ".poster.jpg");                               // first frame, shown until the video has loaded
+  v.addEventListener("error", () => {                                      // one retry, e.g. after a dropped connection
+    if (v._retried) { v._dead = true; return; }
+    v._retried = true;
+    const t = v.currentTime || 0;
+    setTimeout(() => { v.src = src; v.load(); if (t) v.currentTime = t; }, 1000);
+  });
+  loadObserver.observe(v); playObserver.observe(v);
+}
+// Stop the downloads of videos that are being removed from the page.
+function clearMedia(node) {
+  node.querySelectorAll("video").forEach(v => {
+    loadObserver.unobserve(v); playObserver.unobserve(v);
+    v.pause(); delete v.dataset.src; v.removeAttribute("src"); v.load();
+  });
+  node.innerHTML = "";
+}
+
 function videoBox(v, wide) {
   const box = el("div", "video-box" + (wide ? " wide" : ""));
   if (v && v.aspect) box.style.aspectRatio = v.aspect;
   if (v && v.src) {
     const video = document.createElement("video");
-    video.src = v.src;
-    video.autoplay = true; video.loop = true; video.muted = true; video.controls = true;
-    video.setAttribute("playsinline", ""); video.preload = "metadata";
+    video.loop = true; video.controls = true;
+    lazy(video, v.src);
+    // A pause made by the visitor is kept when the video scrolls out of view and back.
+    video.addEventListener("pause", () => { if (video._autoPause) video._autoPause = false; else if (!video.ended && !video.seeking) video._userPaused = true; });
+    video.addEventListener("play", () => { video._userPaused = false; });
+    video.addEventListener("canplay", () => { if (inView.has(video) && video.paused && !video._userPaused) tryPlay(video); });
     box.appendChild(video);
   } else {
     box.appendChild(el("div", "placeholder", (v && v.placeholder) || "Video to be added"));
@@ -31,14 +78,17 @@ function videoCard(v, wide) {
 }
 
 // Three videos (external large on the left, head and gripper on the right) under one controller.
-// The external video leads; the other two follow its play state and time.
+// They share one clock, the external video's. All three play only when every one of them has enough data,
+// so a video that is still buffering holds the others instead of falling behind and being re-seeked.
+const syncedPlayers = new Set();
 function syncedPlayer(src) {
   const wrap = el("div", "");
   const grid = el("div", "rr-grid"), side = el("div", "rr-side");
   const vids = [["_ext", "External camera"], ["_head", "Head camera"], ["_grip", "Gripper camera"]].map(([sfx, name], k) => {
     const f = el("div", "rr-frame" + (k === 0 ? " rr-main" : ""));
     const v = document.createElement("video");
-    v.src = src + sfx + ".mp4"; v.muted = true; v.loop = true; v.preload = "auto"; v.setAttribute("playsinline", "");
+    v._sync = true; v.loop = false;
+    lazy(v, src + sfx + ".mp4");
     f.appendChild(v); f.appendChild(el("div", "rr-label", name));
     (k === 0 ? grid : side).appendChild(f);
     return v;
@@ -51,25 +101,45 @@ function syncedPlayer(src) {
   btn.setAttribute("aria-label", "Play or pause");
   [btn, bar, time].forEach(x => ctl.appendChild(x));
   const fmt = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-  const playAll = () => vids.forEach(v => { const p = v.play(); if (p && p.catch) p.catch(() => {}); });
-  const seekAll = t => vids.forEach(v => { v.currentTime = t; });
-  btn.addEventListener("click", () => { if (lead.paused) playAll(); else vids.forEach(v => v.pause()); });
-  lead.addEventListener("play", () => { btn.innerHTML = "&#10074;&#10074;"; });
-  lead.addEventListener("pause", () => { btn.innerHTML = "&#9654;"; });
-  bar.addEventListener("input", () => { if (lead.duration) seekAll(bar.value / 1000 * lead.duration); });
-  lead.addEventListener("timeupdate", () => {
-    if (!lead.duration) return;
-    bar.value = lead.currentTime / lead.duration * 1000;
-    time.textContent = fmt(lead.currentTime) + " / " + fmt(lead.duration);
-    rest.forEach(v => {
-      if (Math.abs(v.currentTime - lead.currentTime) > 0.2) v.currentTime = lead.currentTime;   // drift, or a loop restart
-      if (v.paused !== lead.paused) { if (lead.paused) v.pause(); else { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }
+  let want = true;                 // the visitor wants it playing
+  const atEnd = v => v.ended || (v.duration && v.currentTime >= v.duration - 0.05);
+  const usable = v => !v._dead;   // a camera whose file cannot be loaded is left out
+  const seekAll = t => vids.forEach(v => { if (v.readyState >= 1) v.currentTime = Math.min(t, (v.duration || t)); });
+  const tick = () => {
+    if (!wrap.isConnected) { syncedPlayers.delete(tick); return; }
+    btn.innerHTML = want ? "&#10074;&#10074;" : "&#9654;";
+    if (lead.duration) {
+      if (!bar._dragging) bar.value = lead.currentTime / lead.duration * 1000;
+      time.textContent = fmt(lead.currentTime) + " / " + fmt(lead.duration);
+    }
+    const live = vids.filter(usable);
+    if (!want || !inView.has(lead) || document.hidden) { vids.forEach(v => { if (!v.paused) v.pause(); }); return; }
+    if (!usable(lead)) { rest.filter(usable).forEach(v => { v.loop = true; if (v.paused) tryPlay(v); }); return; }
+    if (atEnd(lead)) { seekAll(0); return; }                                   // loop: all restart together
+    // followers that drifted (or were just seeked) are put back on the leader's time
+    rest.filter(usable).forEach(v => {
+      if (v.readyState >= 1 && !v.seeking && !atEnd(v) && Math.abs(v.currentTime - lead.currentTime) > 0.3) v.currentTime = Math.min(lead.currentTime, v.duration || lead.currentTime);
     });
+    const waiting = live.some(v => !atEnd(v) && (v.readyState < 3 || v.seeking));
+    live.forEach(v => {
+      if (waiting) { if (!v.paused) v.pause(); }
+      else if (v.paused && !atEnd(v)) tryPlay(v);
+    });
+  };
+  vids.forEach(v => {
+    ["canplay", "waiting", "seeked", "ended", "loadeddata", "stalled"].forEach(ev => v.addEventListener(ev, tick));
+    v.addEventListener("error", tick);
   });
-  lead.addEventListener("loadedmetadata", playAll);
+  btn.addEventListener("click", () => { want = !want; tick(); });
+  bar.addEventListener("pointerdown", () => { bar._dragging = true; });
+  ["pointerup", "pointercancel", "change", "blur"].forEach(ev => bar.addEventListener(ev, () => { bar._dragging = false; }));
+  bar.addEventListener("input", () => { if (lead.duration) { seekAll(bar.value / 1000 * lead.duration); tick(); } });
+  syncedPlayers.add(tick);
   wrap.appendChild(grid); wrap.appendChild(ctl);
   return wrap;
 }
+setInterval(() => syncedPlayers.forEach(f => f()), 200);
+document.addEventListener("visibilitychange", () => syncedPlayers.forEach(f => f()));
 
 // Real robot: task tabs on the left, run buttons (2 successes, 1 failure) on the right; one run in view.
 // All text is under the videos, one labelled line each (Task, Instruction / Prompt, Configuration, Result ...).
@@ -93,7 +163,7 @@ function renderRealRobot(root) {
       b.addEventListener("click", () => { ri = k; show(); }); runStrip.appendChild(b);
     });
     text.innerHTML = t.lines.concat(r.lines).map(([k, v]) => `<p><b>${k}:</b> ${v}</p>`).join("");
-    media.innerHTML = ""; media.appendChild(syncedPlayer(r.src));
+    clearMedia(media); media.appendChild(syncedPlayer(r.src));
     applySpeed();
   };
   show();
@@ -118,7 +188,7 @@ function renderTabs(root, items, label, render) {
     b.addEventListener("click", () => {
       strip.querySelectorAll("button").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
-      panel.innerHTML = ""; render(it, panel); applySpeed();
+      clearMedia(panel); render(it, panel); applySpeed();
     });
     strip.appendChild(b);
   });
@@ -141,7 +211,7 @@ function renderSimCarousel(root, items) {
   const show = k => {
     cur = (k + items.length) % items.length;
     const t = items[cur];
-    media.innerHTML = "";
+    clearMedia(media);
     const head = el("div", "sim-head");
     head.appendChild(el("h3", "", t.name));
     head.appendChild(el("p", "", t.instruction));

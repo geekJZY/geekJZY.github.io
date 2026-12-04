@@ -110,6 +110,11 @@ const vids = FILMS.map((f, i) => {
   v.src = `final-demos/${f.id}.mp4`; v.poster = `assets/demos/${f.id}-poster.jpg`;
   v.preload = i ? 'metadata' : 'auto'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', '');
   v.addEventListener('loadedmetadata', () => { f.dur = v.duration; });
+  v.addEventListener('error', () => {   /* a failed download is tried again (twice at most) and continues from the same moment */
+    v._retries = (v._retries || 0) + 1; if (v._retries > 2) return;
+    const t = v.currentTime, want = i === cur && !v.paused;
+    setTimeout(() => { if (!v.error) return; v.load(); if (t) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (want) play(v); }, 1200);
+  });
   v.addEventListener('timeupdate', () => i === cur && progress());
   v.addEventListener('ended', () => i === cur && go((i + 1) % FILMS.length));   /* 1 → 2 → … → last → 1 … */
   v.addEventListener('play', () => i === cur && paintPP()); v.addEventListener('pause', () => i === cur && paintPP());   /* click on the video, the ⏯ button or space all pause / play */

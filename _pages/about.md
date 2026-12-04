@@ -32,7 +32,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../images/gifs/agentic_robot.poster.jpg">
                                     <source src="../images/gifs/agentic_robot.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -51,7 +51,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../images/gifs/PORT.poster.jpg">
                                     <source src="../images/gifs/PORT.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -72,7 +72,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../images/gifs/HorizonComposer.poster.jpg">
                                     <source src="../images/gifs/HorizonComposer.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -96,7 +96,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../images/gifs/HorizonForge.poster.jpg">
                                     <source src="../images/gifs/HorizonForge.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -119,7 +119,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../paper_images/CVPR2026/phyco_cover.poster.jpg">
                                     <source src="../paper_images/CVPR2026/phyco_cover.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -141,7 +141,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 80%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 80%;" loop muted playsinline preload="none" poster="../images/gifs/autoscape_iccv2025.poster.jpg">
                                     <source src="../images/gifs/autoscape_iccv2025.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -164,7 +164,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                <video class="cover-video" style="width: 90%;" loop muted playsinline preload="none" poster="../images/gifs/lidarf.poster.jpg">
                                     <source src="../images/gifs/lidarf.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -187,7 +187,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/ICLR2023_layerGraftedPretraining.png" width="18%">
+                                <img src="../paper_images/ICLR2023_layerGraftedPretraining.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -209,7 +209,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/Neurips2022_BackRazor.png" width="18%">
+                                <img src="../paper_images/Neurips2022_BackRazor.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -231,7 +231,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/ECCV2022_DnA.png" width="18%">
+                                <img src="../paper_images/ECCV2022_DnA.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -253,7 +253,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/Neruips2021_MAK.png" width="18%">
+                                <img src="../paper_images/Neruips2021_MAK.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -275,7 +275,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/SDCLR.png" width="18%">
+                                <img src="../paper_images/SDCLR.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -297,7 +297,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/Neurips2020_ACL.png" width="18%">
+                                <img src="../paper_images/Neurips2020_ACL.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -319,7 +319,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/CVPR2020_peek_a_boo.png" width="18%">
+                                <img src="../paper_images/CVPR2020_peek_a_boo.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -341,7 +341,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/Neurips2019_E2train.png" width="18%">
+                                <img src="../paper_images/Neurips2019_E2train.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -363,7 +363,7 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../paper_images/CVPR2019_GLNet.png" width="18%">
+                                <img src="../paper_images/CVPR2019_GLNet.png" width="18%" loading="lazy">
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
@@ -417,3 +417,30 @@ June - August, 2019
       *Research on indoor scene understanding*<br/>
       <ul><li style="margin-top: -1rem">Explore better algorithms for semantic segmentation of indoor scene.</li></ul>
 
+<script>
+  // Cover videos: each file is fetched only when its card comes near the screen, and plays only while visible.
+  (function () {
+    var videos = document.querySelectorAll('video.cover-video');
+    function start(v) {
+      v.muted = true;
+      var p = v.play();
+      if (p && p.catch) { p.catch(function () {}); }
+    }
+    if (!('IntersectionObserver' in window)) {
+      videos.forEach(start);
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { start(entry.target); } else { entry.target.pause(); }
+      });
+    }, { rootMargin: '200px' });
+    videos.forEach(function (v) {
+      v.addEventListener('error', function retry() {          // one retry if a download fails
+        v.removeEventListener('error', retry, true);
+        setTimeout(function () { v.load(); start(v); }, 1500);
+      }, true);
+      observer.observe(v);
+    });
+  })();
+</script>

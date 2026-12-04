@@ -16,7 +16,7 @@
   
   <style>
     html, body {
-      height: 100%;
+      /* no fixed height: the window itself must scroll, so that videos can be loaded ahead of the scroll position */
       margin: 0;
       padding: 0;
       overflow-x: hidden;
@@ -1597,122 +1597,209 @@
     { containerId: 'property-panels-longtail', names: ['long_tail'] }
   ];
 
-  // Videos load and play only while they are on screen.
+  // ---- Video loading and playback -------------------------------------------------------------
+  // * A file is fetched shortly before its video scrolls into view, and fetched whole (the files are
+  //   small), so playback never waits for the network. If the fetch fails the plain address is used.
+  // * Videos play only while on screen.
+  // * Videos of one comparison (one grid of panels) form a group. Their lengths differ, so they do not
+  //   loop on their own: each plays once to its end and holds its last frame; when every video of the
+  //   group has ended, all restart from 0 together. A video's time is otherwise changed only when it
+  //   joins a group that is already playing. Nothing else ever seeks, so playback cannot jump around.
+  const GROUP_WAIT_MS = 2500;      // how long a group waits for a slow member before going on without it
   const videosInView = new WeakSet();
-  const videoObserver = new IntersectionObserver((entries) => {
+  const videoFiles = new Map();    // address -> Promise of a local object URL (or the address itself)
+  function fetchVideoFile(src) {
+    if (!videoFiles.has(src)) {
+      const attempt = () => fetch(src).then((response) => {
+        if (!response.ok) {
+          throw new Error(String(response.status));
+        }
+        return response.blob();
+      });
+      videoFiles.set(src, attempt()
+        .catch(() => new Promise((resolve) => setTimeout(resolve, 800)).then(attempt))   // one retry
+        .then((blob) => URL.createObjectURL(blob))
+        .catch(() => src));        // still failing: let the video element try the plain address
+    }
+    return videoFiles.get(src);
+  }
+  function videoGroup(video) {
+    return video.closest('.method-grid, .compound-example-row');
+  }
+  function videoReady(v) {
+    return !!v.dataset.lazySrc && v.dataset.loadedSrc === v.dataset.lazySrc && !v.error && v.readyState >= 2;
+  }
+  function playVideo(v) {
+    v.playbackRate = DEFAULT_VIDEO_SPEED;
+    const p = v.play();
+    if (p && p.catch) {
+      p.catch(() => {});
+    }
+  }
+  function syncGroup(group) {
+    if (!group) {
+      return;
+    }
+    const members = Array.from(group.querySelectorAll('video'))
+      .filter((v) => videosInView.has(v) && v.dataset.lazySrc && !v._userPaused);
+    const ready = members.filter(videoReady);
+    if (!ready.length) {
+      return;                       // called again when a member becomes ready
+    }
+    const playing = ready.filter((v) => !v.paused && !v.ended);
+    if (playing.length) {
+      // The group is running: paused members (just loaded, or back on screen) join at the group's time.
+      const now = playing[0].currentTime;
+      ready.forEach((v) => {
+        if (v.paused && !v.ended) {
+          const target = Math.min(now, Math.max(0, (v.duration || now) - 0.05));
+          if (Math.abs(v.currentTime - target) > 0.25) {
+            v.currentTime = target;
+          }
+          playVideo(v);
+        }
+      });
+      return;
+    }
+    // Nobody is playing: a first start, a return to the screen, or the end of a cycle.
+    // Start together, so give members that are still loading a moment to catch up.
+    const waiting = members.filter((v) => !videoReady(v) && !v.error && !v._late);
+    if (waiting.length) {
+      if (!group._waitSince) {
+        group._waitSince = performance.now();
+        setTimeout(() => syncGroup(group), GROUP_WAIT_MS + 50);
+      }
+      if (performance.now() - group._waitSince < GROUP_WAIT_MS) {
+        return;
+      }
+      waiting.forEach((v) => { v._late = true; });   // they join later, whenever they are ready
+    }
+    group._waitSince = 0;
+    if (ready.every((v) => v.ended)) {
+      ready.forEach((v) => { v.currentTime = 0; });
+    }
+    ready.forEach((v) => {
+      if (!v.ended) {
+        playVideo(v);
+      }
+    });
+  }
+  function loadVideo(video) {
+    const wanted = video.dataset.lazySrc;
+    if (!wanted || video.dataset.loadedSrc === wanted || video.dataset.loadingSrc === wanted) {
+      return;
+    }
+    video.dataset.loadingSrc = wanted;
+    fetchVideoFile(wanted).then((url) => {
+      if (video.dataset.lazySrc !== wanted) {
+        return;                     // another example was chosen meanwhile
+      }
+      delete video.dataset.loadingSrc;
+      video.dataset.loadedSrc = wanted;
+      video._late = false;
+      video._userPaused = false;
+      video._triedPlain = (url === wanted);
+      video.querySelector('source').src = url;
+      video.load();
+    });
+  }
+  function startVideo(video) {
+    loadVideo(video);
+    const group = videoGroup(video);
+    if (group) {
+      syncGroup(group);
+    } else if (videoReady(video) && video.paused && !video._userPaused) {
+      playVideo(video);
+    }
+  }
+  const playObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       const v = entry.target;
       if (entry.isIntersecting) {
         videosInView.add(v);
         startVideo(v);
-      } else {
+      } else if (videosInView.has(v)) {
         videosInView.delete(v);
         v.pause();
+        syncGroup(videoGroup(v));   // the rest of the group may now be at the end of its cycle
       }
     });
-  }, { rootMargin: '200px' });
+  }, { rootMargin: '100px' });
+  // Fetch files a little ahead of the scroll position, so they are ready when they come on screen.
+  const preloadObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting && entry.target.dataset.lazySrc) {
+        fetchVideoFile(entry.target.dataset.lazySrc);
+      }
+    });
+  }, { rootMargin: '900px' });
   function lazyVideo(video) {
     video.autoplay = false;
-    video.preload = 'none';
+    video.loop = false;             // looping is done per group, see syncGroup
+    video.preload = 'auto';         // nothing is requested until the source is set
     video.defaultPlaybackRate = DEFAULT_VIDEO_SPEED;
-    // Wait for the style sheets: before they apply, hidden columns still count as visible.
-    if (document.readyState === 'complete') {
-      videoObserver.observe(video);
-    } else {
-      window.addEventListener('load', () => videoObserver.observe(video), { once: true });
-    }
-  }
-  // The file is requested only once the video is on screen: its address waits in data-lazy-src until then.
-  // Videos of one comparison (one row of panels) start together and restart together, so they stay in step.
-  function videoGroup(video) {
-    return video.closest('.method-grid, .compound-example-row');
-  }
-  // Each video file is downloaded whole before it plays (the files are small), so playback never waits for the network.
-  const videoFiles = new Map();   // address -> Promise of a local object URL
-  function fetchVideoFile(src) {
-    if (!videoFiles.has(src)) {
-      videoFiles.set(src, fetch(src)
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error(String(response.status));
-          }
-          return response.blob();
-        })
-        .then((blob) => URL.createObjectURL(blob))
-        .catch(() => { videoFiles.delete(src); return src; }));   // on failure fall back to the plain address
-    }
-    return videoFiles.get(src);
-  }
-  function videoReady(v) {
-    return v.dataset.loadedSrc === v.dataset.lazySrc && v.readyState >= 3;
-  }
-  function startGroup(group) {
-    const vids = Array.from(group.querySelectorAll('video')).filter((v) => videosInView.has(v) && v.dataset.lazySrc);
-    if (!vids.length || !vids.every(videoReady)) {
-      return;   // some video is still downloading: this is called again when it is ready
-    }
-    const leader = vids[0];
-    if (group._leader !== leader) {
-      group._leader = leader;
-      let last = 0;
-      leader.addEventListener('timeupdate', () => {
-        const now = leader.currentTime;
-        if (group._leader === leader && now < last - 0.5) {   // the leader looped: restart the others with it
-          Array.from(group.querySelectorAll('video')).forEach((v) => {
-            if (v !== leader && videosInView.has(v) && videoReady(v)) {
-              v.currentTime = now;
-              v.play().catch(() => {});
-            }
-          });
-        }
-        last = now;
-      });
-    }
-    const running = !leader.paused && leader.currentTime > 0;
-    vids.forEach((v) => {
-      v.playbackRate = DEFAULT_VIDEO_SPEED;
-      if (!running) {
-        v.currentTime = 0;                     // fresh start: everyone from the beginning
-      } else if (v !== leader && v.paused) {
-        v.currentTime = v.duration ? leader.currentTime % v.duration : leader.currentTime;   // joins a running group
-      }
-    });
-    vids.forEach((v) => { if (v.paused) { v.play().catch(() => {}); } });
-  }
-  function startVideo(video) {
-    const wanted = video.dataset.lazySrc;
-    const group = videoGroup(video);
-    const go = () => {
+    const resync = () => {
+      const group = videoGroup(video);
       if (group) {
-        startGroup(group);
-      } else {
-        video.play().catch(() => {});
+        syncGroup(group);
+      } else if (videosInView.has(video)) {
+        if (video.ended) {
+          video.currentTime = 0;
+        }
+        startVideo(video);
       }
     };
-    if (wanted && video.dataset.loadedSrc !== wanted) {
-      if (video.dataset.loadingSrc === wanted) {
+    video.addEventListener('loadeddata', resync);
+    video.addEventListener('canplay', resync);
+    video.addEventListener('ended', resync);
+    video.addEventListener('error', () => {
+      // A source failed (the error fires on the <source> child, hence the capture below).
+      const wanted = video.dataset.lazySrc;
+      if (wanted && video.dataset.loadedSrc === wanted && !video._triedPlain) {
+        video._triedPlain = true;   // the fetched copy would not play: try the plain address once
+        video.querySelector('source').src = wanted;
+        video.load();
         return;
       }
-      video.dataset.loadingSrc = wanted;
-      fetchVideoFile(wanted).then((url) => {
-        if (video.dataset.lazySrc !== wanted) {
-          return;   // another example was chosen meanwhile
+      video._late = true;
+      resync();
+    }, true);
+    // Remember a pause made by the visitor, so that the group does not restart that video against their wish.
+    video.addEventListener('pause', () => {
+      if (videosInView.has(video) && !video.ended && !video.seeking && video.readyState >= 2 && !document.hidden) {
+        video._userPaused = true;
+        syncGroup(videoGroup(video));
+      }
+    });
+    video.addEventListener('play', () => {
+      if (video._userPaused) {
+        video._userPaused = false;
+        const group = videoGroup(video);
+        const other = group && Array.from(group.querySelectorAll('video'))
+          .find((v) => v !== video && videosInView.has(v) && videoReady(v) && !v.paused && !v.ended);
+        if (other && Math.abs(other.currentTime - video.currentTime) > 0.25) {
+          video.currentTime = Math.min(other.currentTime, Math.max(0, (video.duration || 0) - 0.05));
         }
-        const source = video.querySelector('source');
-        source.src = url;
-        video.dataset.loadedSrc = wanted;
-        delete video.dataset.loadingSrc;
-        video.addEventListener('canplay', go, { once: true });
-        video.load();
-      });
-      return;
-    }
-    go();
+      }
+    });
+    // Observed at once (not after window.onload, which waits for every image on the page). The style sheets are in
+    // <head> and block this script, so hidden columns are already hidden when the observers first look.
+    playObserver.observe(video);
+    preloadObserver.observe(video);
   }
   function setLazySrc(video, src) {
     video.dataset.lazySrc = src;
+    video._late = false;
+    video._userPaused = false;
     if (videosInView.has(video)) {
       startVideo(video);
+    } else {
+      // Not on screen: drop the old picture now, the new file is loaded when it scrolls into view.
+      if (video.dataset.loadedSrc && video.dataset.loadedSrc !== src) {
+        delete video.dataset.loadedSrc;
+        video.querySelector('source').removeAttribute('src');
+        video.load();
+      }
     }
   }
   function playIfVisible(video) {
@@ -1720,6 +1807,12 @@
       startVideo(video);
     }
   }
+  // When the tab comes back to the front, pick up where the groups were.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      document.querySelectorAll('.method-grid, .compound-example-row').forEach(syncGroup);
+    }
+  });
 
   // Thumbnails are still images saved next to each video (<name>.jpg); the video is only used if the image is missing.
   function createThumbnailFromVideo(src, canvas, button, frameTime) {
@@ -1909,7 +2002,6 @@
           video.playsInline = true;
           lazyVideo(video);
           video.muted = true;
-          video.loop = true;
           if (config.type !== 'primary') {
             video.dataset.model = config.key;
             video.dataset.row = String(rowIndex);
@@ -2161,6 +2253,9 @@
             if (slotRef.source) {
               slotRef.source.removeAttribute('src');
             }
+            delete slotRef.video.dataset.lazySrc;
+            delete slotRef.video.dataset.loadedSrc;
+            delete slotRef.video.dataset.loadingSrc;
             slotRef.video.load();
             return;
           }
@@ -2385,7 +2480,6 @@
   const createCompoundVideo = (src) => {
     const video = document.createElement('video');
     video.controls = true;
-    video.loop = true;
     video.muted = true;
     video.playsInline = true;
     lazyVideo(video);

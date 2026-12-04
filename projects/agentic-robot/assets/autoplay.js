@@ -10,3 +10,16 @@
   // probe once, as soon as any clip has metadata: if a muted play() is refused, the hint shows before the board reaches its first video
   let probed = false; addEventListener('loadedmetadata', e => { const v = e.target; if (probed || !(v instanceof HTMLMediaElement) || !v.paused) return; probed = true; play.call(v).then(() => { if (!pending.has(v)) pause.call(v); }, err => { if (err && err.name === 'NotAllowedError') { pending.add(v); hint(true); } }); }, true);
 })();
+/* A clip whose download failed (dropped connection, a 404 that a CDN served for a moment) is requested again, twice at most,
+   and continues from where it was. The boards skip a clip that still has an error after 3 s, so they never wait on this. */
+addEventListener('error', e => {
+  const v = e.target; if (!(v instanceof HTMLMediaElement) || !(v.currentSrc || v.getAttribute('src'))) return;
+  v._retries = (v._retries || 0) + 1; if (v._retries > 2) return;
+  const t = v.currentTime, want = !v.paused;
+  setTimeout(() => {
+    if (!v.isConnected || !v.error) return;   /* the page moved on to another clip meanwhile */
+    v.load();
+    if (t) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true });
+    if (want) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  }, 1200);
+}, true);
