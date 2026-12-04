@@ -1,0 +1,98 @@
+{
+ "discovery": [
+  {
+   "t": 0.6,
+   "title": "From a one-line request to a new robot skill"
+  },
+  {
+   "t": 7.4,
+   "title": "Four steps, and a way back when it isn\u2019t good enough"
+  },
+  {
+   "t": 15.8,
+   "title": "How do you hold a joystick? Three tries"
+  },
+  {
+   "t": 22.6,
+   "title": "Which way to push? Both, side by side"
+  },
+  {
+   "t": 28.5,
+   "title": "It plays. Then it plays a second game."
+  }
+ ],
+ "skill-dev": [
+  {
+   "t": 0.6,
+   "title": "Try. Get checked. Improve. Repeat."
+  },
+  {
+   "t": 6.7,
+   "title": "Plan, try, check \u2014 then rewrite the memory"
+  },
+  {
+   "t": 15.6,
+   "title": "Each skill earns trust, run by run"
+  },
+  {
+   "t": 21.1,
+   "title": "Between two attempts"
+  },
+  {
+   "t": 28.7,
+   "title": "Every attempt makes the next one better."
+  }
+ ],
+ "cross-emb": [
+  {
+   "t": 0.6,
+   "title": "Learn a skill once. Run it on any robot."
+  },
+  {
+   "t": 7.2,
+   "title": "One skill memory, working on every robot"
+  },
+  {
+   "t": 15.2,
+   "title": "Same intent, different bodies"
+  },
+  {
+   "t": 23.5,
+   "title": "Precise placing: easier with a gripper than a dex hand"
+  },
+  {
+   "t": 29.2,
+   "title": "Learning is faster from another robot\u2019s skill"
+  },
+  {
+   "t": 35.2,
+   "title": "Each new robot has less to learn"
+  },
+  {
+   "t": 39.7,
+   "title": "Learn once. Improve every robot."
+  }
+ ],
+ "harness": [
+  {
+   "t": 0.6,
+   "title": "A pretrained robot brain: right idea, centimetres off"
+  },
+  {
+   "t": 6.1,
+   "title": "Don\u2019t retrain the brain. Add a harness."
+  },
+  {
+   "t": 12.8,
+   "title": "Every step ends on a measurement, not a timer"
+  },
+  {
+   "t": 19.5,
+   "title": "Same brain. The harness makes the difference."
+  },
+  {
+   "t": 26.8,
+   "title": "Keep the brain. Add a harness."
+  }
+ ]
+}

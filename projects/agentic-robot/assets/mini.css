@@ -1,0 +1,90 @@
+/* Minimal board (Self-Evolution: Task / Robot, Discovery) — same shape as Harness-VLA: videos on top, the process "bed" across the bottom.
+   Boxes and highlights, little text. Every node sits at 95 %; the active one grows to 100 % inside a tinted halo. */
+#mboard{position:relative;height:calc(100vh - 61px);padding:12px 18px 16px;display:grid;gap:12px 18px;grid-template-rows:54px minmax(0,1fr) auto minmax(230px,32%);grid-template-areas:"top" "vids" "cap" "bed"}
+#vids{grid-area:vids;display:grid;gap:18px;grid-auto-flow:column;grid-auto-columns:1fr;min-height:0}
+.vp{opacity:.5;transition:opacity .4s,box-shadow .4s,border-color .4s} .vp.act{opacity:1;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent),0 0 0 9px color-mix(in srgb,var(--accent) 16%,transparent)}
+.vp.done{opacity:.85} .vp video{flex:1;min-height:0;width:100%;object-fit:contain;background:#0d1117}
+.vp .vover{top:auto;bottom:12px;left:14px;font-size:15px} .vp .step{position:absolute;left:14px;top:44px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--accent);padding:4px 10px;border-radius:7px}
+/* bed */
+#bed{grid-area:bed;flex:none;border:2.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 4%,#fff)} #bed>h3{background:var(--accent);color:#fff;padding:9px 14px;letter-spacing:.12em} #bed>h3 b{color:#fff;opacity:.85}
+.bedrow{flex:1;min-height:0;display:grid;gap:0 6px;align-items:stretch;padding:16px 18px 18px}
+.node{border:1.5px solid color-mix(in srgb,var(--accent) 35%,#d9e0ea);border-radius:12px;background:#fff;padding:8px 12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;transform:scale(.95);transform-origin:center;opacity:.8;transition:transform .3s,box-shadow .3s,background .3s,border-color .3s,opacity .3s}
+.node>small em{font-style:normal;float:right;font-size:10px;letter-spacing:.08em;color:#fff;background:#c9900f;padding:1px 7px;border-radius:8px;animation:pop .4s ease} .node>small{flex:none;display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.act{transform:scale(1);opacity:1;background:color-mix(in srgb,var(--accent) 7%,#fff);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent),0 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 22%,transparent)} .node.act>small{color:var(--accent)}
+.node.done{opacity:.95} .node .big{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0}
+.node .s{display:block;font-size:18px;font-weight:800;text-align:center;padding:7px 8px;border-radius:10px;background:#f7f9fc;border:1px solid var(--line);color:var(--ink);line-height:1.2;overflow:hidden}
+.node .s.ok{background:#e3f4ea;border-color:#b6e0c5;color:#0b6b35} .node .s.bad{background:#fdecec;border-color:#f3c2c2;color:#a52a2a} .node .s.fix{background:#fff3df;border-color:#f0d9a8;color:#8a5a00}
+.node .tiny{font-size:13px;line-height:1.3;color:var(--ink2);text-align:center;padding:0 4px;animation:rise .35s ease}
+.arr:empty{display:none} .arr{align-self:center;text-align:center;color:#b9c3d1;font-size:26px;line-height:1;transition:color .2s} .arr.on{color:var(--accent);font-size:32px;text-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* memory column: shared memory + the small cycle under it */
+.node.mem{background:#fffaf0;border-color:#f3cf85} .node.mem.act{background:#fff6dc;border-color:#c9900f;box-shadow:0 0 0 3px #c9900f,0 0 0 8px rgba(201,144,15,.18),0 10px 26px rgba(201,144,15,.22)} .node.mem.act>small{color:#8a5a00}
+.mlines{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:4px} .ml{font-size:13.5px;line-height:1.3;padding:4px 8px;border-radius:7px;background:#fff;border:1px solid #f3cf85;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ml.ok{color:#0b6b35;border-color:#cfe9d8;background:#f0faf4} .ml.bad{color:#a52a2a;border-color:#f3c9c9;background:#fdf2f2} .ml.rule{color:#8a5a00;border-color:#f0d9a8;background:#fff7e8} .ml.cur{animation:pop .4s ease;box-shadow:0 0 0 2px currentColor}
+.ring{align-self:center;justify-self:end;height:170px;width:170px;display:flex;align-items:center;justify-content:center} .ring svg{width:100%;height:100%} .ring svg{height:100%} .ring .cy{cursor:pointer} .ring .cy circle{fill:#fff;stroke:#c9d1dc;stroke-width:3;transition:all .2s} .ring .cy text{font-size:11px;font-weight:800;fill:var(--ink2);pointer-events:none} .ring .cy:hover circle{stroke:var(--accent)} .ring .cy.on circle{fill:var(--accent);stroke:var(--accent)} .ring .cy.on text{fill:#fff}
+/* skill library */
+.memgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr;gap:8px} .skbox{border:1.5px solid #b6e0c5;border-radius:10px;background:#f4fbf7;padding:5px 9px;display:flex;flex-direction:column;min-height:0;transition:all .3s} .skbox>small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#0b6b35;font-weight:800;margin-bottom:2px} .skbox.act{border-color:#12924a;box-shadow:0 0 0 3px rgba(18,146,74,.25);background:#eefbf3}
+.skrows{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden} .skr{display:grid;grid-template-columns:minmax(0,1fr) 56px 40px;gap:6px;align-items:center;font-size:12.5px;padding-left:2px} .skr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .skr i{height:9px;border-radius:5px;background:#e3e9f0;overflow:hidden} .skr u{display:block;height:100%;background:#12924a;border-radius:5px;transition:width .8s} .skr b{text-align:right;color:#0b6b35} .skr.cur b{animation:flash 1s ease 2}
+/* research animation (discovery) */
+.node .rsch{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px} .node .rsch svg{height:64px;max-width:100%} .node .typing{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--ink);min-height:18px;text-align:center} .node .typing::after{content:'▍';animation:tourblink .8s steps(1) infinite}
+@keyframes tourblink{50%{opacity:0}}
+@media (max-height:960px){.skr{font-size:11.5px;gap:4px}.skr i{height:7px}.skbox{padding:4px 7px}.mlines{gap:3px}.ring{height:152px;width:152px}.node .s{font-size:16px;padding:5px 6px}.node .tiny{font-size:12px}.ml{font-size:12px;padding:3px 7px}.skr{font-size:12.5px}.bedrow{padding:14px 16px 16px}.node{padding:6px 10px}}
+
+/* research render inside a video panel */
+.vp .render{position:absolute;inset:34px 0 0 0;display:none;align-items:center;justify-content:center;background:#f7f9fc;opacity:0;transition:opacity .6s} .vp .render.shown{opacity:1}
+/* overlaid on the running video: no backdrop — only the drawing and the text, at 50 % alpha and 75 % size */
+.vp .render.over{background:none;opacity:0;align-items:flex-end;justify-content:center;padding-bottom:58px} .vp .render.over.shown{opacity:1}
+/* a small translucent card, only as big as the drawing; the robot / papers / globe themselves are opaque */
+.vp .render.over .rsch{flex:none;width:auto;height:auto;padding:10px 16px 12px;gap:6px;border-radius:14px;background:rgba(247,249,252,.5);border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 22px rgba(0,0,0,.35);backdrop-filter:blur(2px)}
+.vp .render.over svg{width:270px;max-height:78px;opacity:1} .vp .render.over .typing{font-size:13.5px;color:#16324f;min-height:18px} .vp .render.over svg [stroke="#6b4fc8"],.vp .render.over svg [stroke="#1f6fd1"]{stroke:#cfe0ff} .vp .render.over svg [fill="#6b4fc8"]{fill:#cfe0ff} .vp .render.over svg [fill="#16324f"]{fill:#8fb4ff} .vp .render.over svg [fill="#fff"]{fill:rgba(255,255,255,.18)} .vp .render.over svg [stroke-width="3"]{stroke-width:4} .vp .render .rsch{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px 40px 60px} .vp .render svg{width:min(100%,620px);max-height:60%} .vp .render .typing{font-family:ui-monospace,Menlo,monospace;font-size:17px;color:var(--ink);min-height:24px;text-align:center} .vp .render .typing::after{content:'▍';animation:tourblink .8s steps(1) infinite}
+
+/* the pause at the end: everything that changed on this page stays lit */
+.ml.new{box-shadow:0 0 0 2px var(--accent);animation:newpulse 1.1s ease-in-out infinite alternate} @keyframes newpulse{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 40%,transparent)}}
+.skr.new span{color:#0b6b35;font-weight:800} .skr.new u{background:#12924a;box-shadow:0 0 8px rgba(18,146,74,.7)} .skr span em{font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:#12924a;border-radius:8px;padding:1px 6px;margin-left:5px;vertical-align:1px;animation:pop .4s ease}
+.node.mem.final{background:#fff6dc;border-color:#c9900f;box-shadow:0 0 0 3px #c9900f,0 0 0 8px rgba(201,144,15,.18),0 10px 26px rgba(201,144,15,.22)} .node.mem.final>small em{background:#12924a;font-size:10.5px}
+
+/* unified API node (Self-Evolution: Robot) */
+.node.api .apibody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden}
+.afn{border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:#fff} .afn b{font-family:ui-monospace,Menlo,monospace;font-size:13.5px} .afn>small{float:right;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.aimpl{display:grid;grid-template-columns:18px 92px 1fr;gap:7px;align-items:center;margin-top:3px;padding:2px 5px;border-radius:6px;border:1.5px solid transparent;opacity:.55;transition:all .25s}
+.aimpl i{font-style:normal;font-size:13px;text-align:center} .aimpl span{font-size:12px;font-weight:700;white-space:nowrap} .aimpl span em{font-style:normal;font-weight:600;color:var(--muted);font-size:10.5px;margin-left:4px}
+.aimpl code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .aimpl s{color:var(--bad)}
+.aimpl.on{opacity:1;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,#fff)} .aimpl.chg code{color:#0b6b35} .aimpl.chg span em{color:#0b6b35;font-weight:800}
+.aimpl.fresh{opacity:1;background:#eefbf3;border-color:#12924a;animation:flash 1s ease 2}
+@media (max-height:960px){.node.api .apibody{gap:3px}.node.api{padding:5px 9px}.afn{padding:3px 7px}.afn b{font-size:12.5px}.afn>small{display:none}.aimpl{margin-top:1px;padding:0 4px;grid-template-columns:15px 70px 1fr;gap:4px;line-height:1.35}.aimpl span{font-size:11px}.aimpl code{font-size:10.5px}}
+
+.skr span em.dn{background:#a52a2a} .skr.down u{background:#c76a6a} .skr.down span{color:#a52a2a;font-weight:800}
+svg.ricon{width:13px;height:13px;vertical-align:-2px;color:#16324f} .ml svg.ricon{margin-right:2px} .aimpl i svg.ricon{width:15px;height:15px;vertical-align:-3px}
+
+/* flying packets (beat.flows) */
+.pkt{position:fixed;z-index:80;transform:translate(-50%,-50%);font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--accent);color:#fff;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.2);white-space:nowrap}
+.pkt.gold{background:#f2b33d;color:#3b2a00} .pkt.green{background:#12924a}
+.skr .from{display:block;font-size:10.5px;font-weight:600;color:#6b4fc8;letter-spacing:.02em}
+
+/* Self-Evolution: Task / Robot — slightly larger text in the bed */
+.se .ml{font-size:15.5px;padding:5px 9px} .se .skr{font-size:14px;grid-template-columns:minmax(0,1fr) 56px 44px} .se .node .s{font-size:20px} .se .node .tiny{font-size:14.5px} .se .node>small{font-size:12.5px} .se .skbox>small{font-size:11.5px}
+.se .afn b{font-size:15px} .se .aimpl span{font-size:13px} .se .aimpl code{font-size:12.5px}
+@media (max-height:960px){.se .ml{font-size:14px;padding:4px 8px}.se .skr{font-size:13px}.se .node .s{font-size:18px}.se .node .tiny{font-size:13.5px}.se .afn b{font-size:14px}.se .aimpl span{font-size:12px}.se .aimpl code{font-size:11.5px}}
+.realtag:empty{display:none}
+
+/* shared memory = evidence (every run's log lines) + skill library; playbook node holds the unified API on the collaboration page */
+.evbox{border:1.5px solid #f3cf85;border-radius:10px;background:rgba(255,255,255,.55);padding:5px 9px;display:flex;flex-direction:column;min-height:0} .evbox>small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8a5a00;font-weight:800;margin-bottom:2px}
+.apisub{flex:none;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:800;margin:-2px 0 3px}
+.ring .cy text{font-size:10px}
+@media (max-height:960px){.skrows{gap:1px}.skr{font-size:11px;line-height:1.15}.skr i{height:6px}.skbox>small,.evbox>small{margin-bottom:1px}}
+
+/* user 2026-09-28: skill bars are grey; only the skill being updated turns green */
+.skr u{background:#b9c3d1} .skr span{color:var(--ink2);font-weight:600} .skr b{color:var(--muted)} .skr.cur u,.skr.new u{background:#12924a} .skr.cur span,.skr.new span{color:#0b6b35;font-weight:800} .skr.cur b,.skr.new b{color:#0b6b35} .skr.down u{background:#c76a6a}
+
+/* one highlight at a time: a skill's +/− badge shows only while that skill is lit */
+.skr:not(.new):not(.down) span em{display:none}
+
+/* evidence lit on its own, before the skill library (user 2026-09-28) */
+.evbox{transition:all .3s} .evbox.act{border-color:#c9900f;background:#fff6dc;box-shadow:0 0 0 3px rgba(201,144,15,.3),0 8px 20px rgba(201,144,15,.18)}
+
+/* Discovery box inside the Playbook box (Discovery page, user 2026-09-29) — same look as the skill library inside shared memory */
+.node .big.split{flex-direction:row;align-items:stretch;gap:10px} .node .pbmain,.node .disc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;border-radius:10px;padding:6px 10px;border:1px solid var(--line);background:#fff}
+.node .pbmain,.node .disc{justify-content:flex-start;overflow:hidden} .node .pbmain>small,.node .disc>small{flex:none;display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.node .disc{border-color:color-mix(in srgb,var(--accent) 40%,#d9e0ea);background:#fbfaff} .node .disc>small{color:var(--accent)} .node .disc .idle{color:var(--muted);text-align:center}
+.node .pbmain>small+*,.node .disc>small+*{margin-top:auto} .node .pbmain>:last-child,.node .disc>:last-child{margin-bottom:auto} .node .disc .tiny{font-size:12.5px}
+.node .disc.act{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#fff);box-shadow:0 0 0 3px var(--accent),0 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent)}
+/* Discovery: long skill names (Joystick · Space Invaders) fit — narrower confidence bar (user 2026-09-29) */
+body:has(header.nav a.on[href="discovery.html"]) .se .skr, body.se:has(header.nav a.on[href="discovery.html"]) .skr{grid-template-columns:minmax(0,1fr) 30px 40px}

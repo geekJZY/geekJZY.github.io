@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PORT: An Agentic System for Developing Robot Skills that Port across Scenes.">
+  <title>PORT: An Agentic System for Developing Robot Skills that Port across Scenes</title>
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/page.css">
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-fluid has-text-centered">
+      <!-- TODO: author list -->
+      <h1 class="title is-2 publication-title">PORT: An Agentic System for Developing Robot Skills that Port across Scenes</h1>
+      <p class="subtitle is-6" style="margin-top:0.5rem;"><i>Under review</i></p>
+      <p class="intro">
+        Agentic systems can develop robot skills by writing programs, executing them and revising them from feedback,
+        but the skills often hold only for the scenes they were developed in. PORT develops skills that port across
+        scenes. Its Development Loop builds a shared skill library under guidelines for generalizability and with a
+        challenger that reads the code, finds what it assumes about the scene, and builds scenes that break it.
+        Its Execution Loop runs the developed program in segments and lets an agent intervene only when what it sees
+        departs from what it expects. The skills transfer to unseen scenes, to other robots, and zero-shot from
+        simulation to a real Stretch robot.
+      </p>
+      <p class="intro note">All videos play muted; the speed of each clip is marked in its corner.</p>
+      <a href="/" class="button is-normal is-rounded is-dark">Ziyu Jiang's Homepage</a>
+      <nav class="section-nav">
+        <a href="#real-robot">Real robot</a>
+        <a href="#real-collab">Real-robot collaboration</a>
+        <a href="#sim-tasks">Simulation tasks</a>
+        <a href="#cross-emb">Cross-embodiment</a>
+        <a href="#challenger">Challenger</a>
+        <a href="#exec-loop">Execution Loop</a>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<section class="section site-content">
+
+  <div class="example-container" id="real-robot">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">Real Robot</h2>
+      <p class="subtitle">Three tasks on a real Stretch, two successful runs and one failure each. External, head and gripper cameras play together. Pick a task on the left and a run on the right; the instruction given to the robot and the scene setup are listed under the videos.</p>
+    </div>
+    <div id="real-robot-body"></div>
+  </div>
+
+  <div class="example-container" id="real-collab">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">Real-Robot Cross-Embodiment Collaboration</h2>
+      <p class="subtitle">Two different robots, a Stretch and a humanoid, complete one task together.</p>
+    </div>
+    <div id="real-collab-body"></div>
+  </div>
+
+  <div class="example-container" id="sim-tasks">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">Simulation</h2>
+      <p class="subtitle">Seven tasks. Each one is shown on an Official test scene and on a Shift scene, where the layout differs from the official one. Pick a task below.</p>
+    </div>
+    <div id="sim-tasks-body"></div>
+  </div>
+
+  <div class="example-container" id="cross-emb">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">Cross-Embodiment in Simulation</h2>
+      <p class="subtitle">The programs are transferred to two other robots: a Stretch and a Unitree G1.</p>
+    </div>
+    <div id="cross-emb-body"></div>
+  </div>
+
+  <div class="example-container" id="challenger">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">How the Challenger Changes the Code</h2>
+      <p class="subtitle">New scene, program fails, code changes, program succeeds. Each video shows the scene the challenger proposed, the run before the fix and the run after it.</p>
+    </div>
+    <div id="challenger-body"></div>
+  </div>
+
+  <div class="example-container" id="exec-loop">
+    <div class="section-heading-panel">
+      <h2 class="title is-3">The Execution Loop Completing a Task</h2>
+      <p class="subtitle">The program stops early; the agent takes over and finishes the task.</p>
+    </div>
+    <div id="exec-loop-body"></div>
+  </div>
+
+
+</section>
+
+
+<script src="static/js/data.js"></script>
+<script src="static/js/page.js"></script>
+</body>
+</html>

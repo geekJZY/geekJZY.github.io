@@ -33,6 +33,70 @@ Selected Publications
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
                                 <video style="width: 90%;" autoplay loop muted playsinline>
+                                    <source src="../images/gifs/agentic_robot.mp4" type="video/mp4">
+                                </video>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
+                        <div class="title">
+                            <a>
+                                Agentic Robot System: Self-Evolving Physical AI
+                            </a>
+                        </div>
+                        <a style="font-size: 14px" href="/projects/agentic-robot/">[Project Page]</a>
+                    </div>
+                </div>
+            </div>
+            <div class="pub-card">
+                <div class="row align-items-center section-item">
+                    <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
+                        <div class="figure">
+                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                    <source src="../images/gifs/PORT.mp4" type="video/mp4">
+                                </video>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
+                        <div class="title">
+                            <a>
+                                PORT: An Agentic System for Developing Robot Skills that Port across Scenes
+                            </a>
+                        </div>
+                        <!-- TODO: author list -->
+                        <div><a style="font-size: 14px; font-weight: bold"><i>Under review</i></a></div>
+                        <a style="font-size: 14px" href="/projects/port/">[Project Page]</a>
+                    </div>
+                </div>
+            </div>
+            <div class="pub-card">
+                <div class="row align-items-center section-item">
+                    <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
+                        <div class="figure">
+                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                    <source src="../images/gifs/HorizonComposer.mp4" type="video/mp4">
+                                </video>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">
+                        <div class="title">
+                            <a>
+                                HorizonComposer: Spatiotemporally Consistent Driving Video Editing with Enriched Traffic Semantics
+                            </a>
+                        </div>
+                        <div class="authors">
+                            Mauricio Soroco, Yuqiu Liu, Zaid Tasneem, Francesco Pittaluga, Abhishek Aich, Wuyang Chen, Manmohan Chandraker, <me>Ziyu Jiang</me>
+                        </div>
+                        <div><a style="font-size: 14px; font-weight: bold"><i>NeurIPS 2026</i></a></div>
+                        <a style="font-size: 14px" href="https://arxiv.org/abs/2610.28829">[Paper]</a>
+                        <a style="font-size: 14px" href="/projects/horizoncomposer/">[Project Page]</a>
+                    </div>
+                </div>
+            </div>
+            <div class="pub-card">
+                <div class="row align-items-center section-item">
+                    <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
+                        <div class="figure">
+                                <video style="width: 90%;" autoplay loop muted playsinline>
                                     <source src="../images/gifs/HorizonForge.mp4" type="video/mp4">
                                 </video>
                         </div>
@@ -56,7 +120,7 @@ Selected Publications
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
                                 <video style="width: 90%;" autoplay loop muted playsinline>
-                                    <source src="../paper_images/CVPR2026/phyco_fine_control_showcase.mp4" type="video/mp4">
+                                    <source src="../paper_images/CVPR2026/phyco_cover.mp4" type="video/mp4">
                                 </video>
                         </div>
                     </div>
@@ -100,7 +164,9 @@ Selected Publications
                 <div class="row align-items-center section-item">
                     <div class="col-xs-12 col-md-3 col-lg-4 col-wrapper">
                         <div class="figure">
-                                <img src="../images/gifs/lidarf.gif" width="18%">
+                                <video style="width: 90%;" autoplay loop muted playsinline>
+                                    <source src="../images/gifs/lidarf.mp4" type="video/mp4">
+                                </video>
                         </div>
                     </div>
                     <div class="col-xs-12 col-md-9 col-lg-8 col-wrapper">

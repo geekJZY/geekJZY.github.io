@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision-Language-Action Models · Self-Evolving Physical AI</title><link rel="stylesheet" href="assets/style.css?v=763be0fc"><link rel="stylesheet" href="assets/board.css?v=34dc81b6"><style>
+:root{--accent:#b5420f}
+/* layout: two wide videos on top · inputs under the model video, state/decomposition under the harness video · the harness bed across the bottom */
+#hboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:54px minmax(0,1fr) auto minmax(220px,25%);grid-template-areas:"top top" "va vh" "in st" "bed bed"}
+/* user 2026-09-27: the big Inputs panel, the state/skill decomposition and the "Executes" box are hidden (the script still drives them); the bed keeps All inputs → reasoning → memory → output and ends on the Run / Verify / Update cycle */
+#hboard{grid-template-rows:54px minmax(0,1fr) auto minmax(220px,25%);grid-template-areas:"top top" "va vh" "cap cap" "bed bed"} #pin,#pst,#a3,#n-out,#a4,#n-exec{display:none!important}
+#pbrain{grid-area:va} #pfinal{grid-area:vh} #pin{grid-area:in} #pst{grid-area:st} #harness{grid-area:bed;flex:none}
+.vbox video{object-fit:contain}
+/* inputs row (under the model video) */
+#pin .inputs{margin:0;padding:6px 12px 12px;grid-template-columns:repeat(5,1fr);gap:8px} .inp{min-height:56px;padding:7px 38px 7px 10px} .inp em{font-size:22px} .inp span{font-size:14.5px}
+#pst{display:flex;flex-direction:column} #pst .row{display:flex;align-items:center;gap:12px;padding:6px 12px 12px} #pst #decomp{flex:1;display:flex;gap:4px;height:44px} #pst .sk{font-size:14.5px;padding:0 4px 0 14px;min-width:0;white-space:nowrap}
+#pst .res{flex:none;font-size:13.5px;line-height:1.3;color:var(--ink2);max-width:46%} #pst .res b{color:var(--ink)}
+/* the harness bed: inputs → VLM reasoning → memory (read, then update) → final output → executes in the video */
+.bed{flex:1;min-height:0;display:grid;grid-template-columns:1fr 28px 1.25fr 28px 1.7fr 28px 1.15fr 28px .75fr;gap:0 4px;align-items:stretch;padding:8px 12px 12px}
+.node{border:1.5px solid #e3c4b3;border-radius:12px;background:#fff;padding:8px 12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;transition:all .25s} .node>small{display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00;font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.act{border-color:#b5420f;box-shadow:0 0 0 3px rgba(181,66,15,.2)} .node.mem{background:#fffaf0;border-color:#f3cf85} .node.mem.act{border-color:#c9900f;box-shadow:0 0 0 3px rgba(201,144,15,.22)} .node.out{border-color:#b6e0c5;background:#f4fbf7} .node.out.act{border-color:#12924a;box-shadow:0 0 0 3px rgba(18,146,74,.22)}
+.node.exec{align-items:center;justify-content:center;text-align:center;background:#0d1117;border-color:#0d1117;color:#e6edf3} .node.exec>small{color:#8b949e} .node.exec .big{font-size:26px;line-height:1} .node.exec .lbl{font-size:13.5px;color:#8b949e;margin-top:6px} .node.exec.act{border-color:#7ee07e;box-shadow:0 0 0 3px rgba(126,224,126,.3)} .node.exec.act .big{color:#7ee07e}
+.arr{align-self:center;text-align:center;color:#b9c3d1;font-size:26px;line-height:1;transition:color .2s} .arr.on{color:#b5420f}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;flex:1} .chips span{font-size:13.5px;font-weight:700;padding:4px 9px;border-radius:9px;background:#f7f9fc;border:1px solid var(--line);color:var(--ink2);white-space:nowrap;transition:all .2s} .node.act .chips span{background:#fff3df;border-color:#f0d9a8;color:#8a5a00}
+.chips span.vid{background:#0d1117;color:#e6edf3;border-color:#0d1117} .node.act .chips span.vid{color:#ffd48a}
+.symrow{gap:6px;padding:2px 0} .symrow .s{font-size:19px;padding:6px 8px} .tiny{font-size:13.5px;line-height:1.3;color:var(--ink2);text-align:center;padding:0 4px;animation:rise .35s ease}
+.hmem2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr .95fr;gap:10px} .hmem2>div{min-width:0;overflow:hidden} .hmem2 small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.belief{font-size:13.5px;margin-top:3px} .belief em{font-size:12px} .belief.fresh em{color:#b35a00;font-weight:700} .log{font-size:13px;margin-top:2px}
+.aglyph{font-weight:800;color:#ffd48a} .off{color:#ff9c9c;font-weight:700}
+@media (max-height:960px){.symrow .s{font-size:16px;padding:4px 6px}.tiny{font-size:12.5px}.belief,.log{font-size:12.5px}.inp{min-height:50px}}
+
+/* flow highlight: every node sits at 95% so the active one can grow to 100% inside a wide tinted halo (user: shrink boxes ~5%, spend it on the highlight) */
+.node,.inp{transform:scale(.95);transform-origin:center;opacity:.8;transition:transform .3s,box-shadow .3s,background .3s,border-color .3s,opacity .3s}
+.node.act,.inp.act{transform:scale(1);opacity:1;background:#fff3ea;border-color:#b5420f;box-shadow:0 0 0 3px #b5420f,0 0 0 8px rgba(181,66,15,.16),0 10px 26px rgba(181,66,15,.22)}
+.node.mem.act{background:#fff6dc;border-color:#c9900f;box-shadow:0 0 0 3px #c9900f,0 0 0 8px rgba(201,144,15,.18),0 10px 26px rgba(201,144,15,.22)}
+.node.out.act{background:#eefbf3;border-color:#12924a;box-shadow:0 0 0 3px #12924a,0 0 0 8px rgba(18,146,74,.16),0 10px 26px rgba(18,146,74,.2)}
+.node.exec.act{background:#0d1117;border-color:#7ee07e;box-shadow:0 0 0 3px #7ee07e,0 0 0 8px rgba(126,224,126,.22)}
+.bed{gap:0 8px;padding:16px 18px 18px} #pin .inputs{gap:10px;padding:10px 16px 16px}
+@media (max-height:960px){.chips span{font-size:12px;padding:3px 7px}.chips{gap:4px}.node{padding:6px 10px}.bed{padding:14px 16px 16px}}
+.arr{font-size:26px} .arr.on{color:#b5420f;font-size:32px;text-shadow:0 0 14px rgba(181,66,15,.55)}
+#pbrain.act,#pfinal.act{box-shadow:0 0 0 3px var(--accent),0 0 0 9px rgba(181,66,15,.16)} #pfinal.act{--accent:#12924a;box-shadow:0 0 0 3px #12924a,0 0 0 9px rgba(18,146,74,.16)}
+.node>small{flex:none} .node .symrow{flex:1;min-height:0;overflow:hidden;justify-content:flex-start;padding:0;gap:5px} .node .tiny{padding:0 2px}
+@media (max-height:960px){.node .symrow .s{font-size:15px;padding:3px 6px}.node .tiny{font-size:12px;line-height:1.2}.belief{font-size:12px;margin-top:2px}.belief em{font-size:11px}.log{font-size:11.5px;line-height:1.2}.log:nth-child(n+4){display:none}}
+.node .symrow .s{font-size:16px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:960px){.node .symrow .s{font-size:14px;padding:3px 5px}.node.out .tiny{display:none}}
+/* slightly larger text in the harness bed */
+.node .symrow .s{font-size:18px} .belief{font-size:15px} .belief em{font-size:13px} .log{font-size:14.5px} .chips span{font-size:14.5px} .node>small{font-size:12.5px}
+@media (max-height:960px){.node .symrow .s{font-size:16px}.belief{font-size:13.5px}.belief em{font-size:12px}.log{font-size:13.5px}.chips span{font-size:13px}}
+.bed{grid-template-columns:1fr 28px 1.2fr 28px 2.6fr 170px}
+.ring{align-self:center;justify-self:end;height:160px;width:160px;display:flex;align-items:center;justify-content:center} .ring svg{width:100%;height:100%} .ring .cy{cursor:pointer} .ring .cy circle{fill:#fff;stroke:#c9d1dc;stroke-width:3;transition:all .2s} .ring .cy text{font-size:11px;font-weight:800;fill:var(--ink2);pointer-events:none} .ring .cy:hover circle{stroke:var(--accent)} .ring .cy.on circle{fill:var(--accent);stroke:var(--accent)} .ring .cy.on text{fill:#fff}
+.hsk{border:1.5px solid #b6e0c5;border-radius:10px;background:#f4fbf7;padding:5px 9px} .hsk>small{color:#0b6b35!important;font-weight:800}
+.hs{display:grid;grid-template-columns:minmax(0,1fr) 44px 34px;gap:6px;align-items:center;font-size:14px;margin-top:3px;color:var(--ink2)} .hs i{height:8px;border-radius:5px;background:#e3e9f0;overflow:hidden} .hs u{display:block;height:100%;background:#b9c3d1;transition:width .5s,background .3s} .hs b{font-size:12.5px;text-align:right}
+.hs.on{color:#0b6b35;font-weight:800} .hs.up u{background:#12924a;box-shadow:0 0 8px rgba(18,146,74,.7)}
+
+/* shared memory in the same format as the other boards (user 2026-09-28): evidence box + skill library box */
+#n-mem .memgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#n-mem .evbox{border:1.5px solid #f3cf85;border-radius:10px;background:rgba(255,255,255,.55);padding:5px 9px;display:flex;flex-direction:column;min-height:0}
+#n-mem .evbox>small,#n-mem .skbox>small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-bottom:2px} #n-mem .evbox>small{color:#8a5a00} #n-mem .skbox>small{color:#0b6b35}
+#n-mem .skbox{border:1.5px solid #b6e0c5;border-radius:10px;background:#f4fbf7;padding:5px 9px;display:flex;flex-direction:column;min-height:0}
+#n-mem .mlines{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
+#n-mem .ml{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;font-size:13px;line-height:1.3;padding:3px 8px;border-radius:7px;background:#fff;border:1px solid #f3cf85;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#n-mem .ml.ok{color:#0b6b35;border-color:#cfe9d8;background:#f0faf4} #n-mem .ml.bad{color:#a52a2a;border-color:#f3c9c9;background:#fdf2f2} #n-mem .ml.cur{animation:pop .4s ease;box-shadow:0 0 0 2px currentColor}
+#n-mem .evbox,#n-mem .skbox{transition:all .3s} #n-mem .evbox.act{border-color:#c9900f;background:#fff6dc;box-shadow:0 0 0 3px rgba(201,144,15,.3)} #n-mem .skbox.act{border-color:#12924a;background:#eefbf3;box-shadow:0 0 0 3px rgba(18,146,74,.25)}
+#n-mem:not(.sk) .hs.up u{background:#b9c3d1;box-shadow:none} #n-mem:not(.sk) .hs.on{color:var(--ink2);font-weight:600}   /* skills turn green only in their own turn */
+@media (max-height:960px){#n-mem .ml{font-size:11.5px;padding:2px 6px}}
+</style></head>
+<body class="boardpage">
+<header class="nav"><div class="wrap" style="max-width:none;padding:0 44px"><a class="brand" href="index.html">Self-Evolving <span>Physical AI</span></a><nav><a href="execution.html">Execution</a><a href="self-evolution.html">Self-Evolution: Sim and Real Tasks</a><a href="cross-embodiment.html">Self-Evolution: Robots</a><a href="discovery.html">Autonomous Research for Skill Discovery</a><a class="on" href="harness-vla.html">Vision-Language-Action Models</a><a href="demos.html">Demo Films</a><a href="/">Ziyu Jiang</a></nav></div></header>
+<div id="hboard">
+  <div id="top"><span class="pg">Vision-Language-Action Models</span><div id="ribbons"></div><div id="runs"></div><div class="tp"><button id="prev">‹</button><button id="play">❚❚</button><button id="nextb">›</button></div></div>
+  <div id="prog"><i></i></div><div class="why">reusable intelligence around a frozen model: measure, verify, correct · <b>every cycle increases reusable intelligence</b></div>
+
+  <div class="panel vbox" id="pbrain"><h3>Pre-trained model · frozen <b id="braintag">alone · sim</b></h3><video id="brainvid" muted playsinline loop autoplay></video><div id="bph" style="display:none;position:absolute;inset:40px 0 0;align-items:center;justify-content:center;color:#8b949e;font-size:15px">no model-alone footage for this run</div><div class="vover" id="brainov" style="top:auto;bottom:12px;font-size:15px;display:flex;gap:10px;align-items:center"><span class="aglyph">⟶ ×25</span><span id="brainname"></span><span id="brainoff" class="off">≈ cm off</span></div></div>
+  <div class="panel vbox" id="pfinal"><h3>With self-evolution <b id="fintag">SIM</b></h3><video id="finvid" muted playsinline></video><div id="vph" style="top:34px;display:none"><b>▶</b><span>video to come</span></div><div class="stackcount" id="count" style="top:46px">0 / 3</div></div>
+
+  <div class="panel" id="pin"><h3>Inputs <b>read from the model video at every step</b></h3>
+    <div class="inputs" id="inputs"><div class="inp" id="in-video"><b>Video</b><span></span><em>🎥</em></div><div class="inp" id="in-state"><b>State</b><span></span><em>🦾</em></div><div class="inp" id="in-action"><b>Action</b><span></span><em>⟶</em></div><div class="inp" id="in-percept"><b>Perception</b><span></span><em>🔍</em></div><div class="inp" id="in-task"><b>Task</b><span></span><em>☑</em></div></div></div>
+  <div class="panel" id="pst"><h3>State · skill decomposition <b style="font-size:11px;letter-spacing:0;text-transform:none">click = video jump</b></h3>
+    <div class="row"><div id="decomp"></div><div class="res"><b>Model alone: <span style="color:#a52a2a">0 of 12 tasks</span></b> · with self-evolution: <b style="color:#0b6b35">completes in sim, then on the real G1</b><br><span style="color:var(--muted)">same frozen model · same self-evolution on every task</span></div></div></div>
+
+  <div id="tasktitle" class="capstrip"></div>
+  <div class="panel" id="harness"><h3>Self-Evolution <b>a corrective layer around the frozen model</b></h3>
+    <div class="bed">
+      <div class="node" id="n-in"><small>Playbook · all inputs</small><div class="chips"><span class="vid">🎥 model video</span><span>🦾 state</span><span>⟶ action</span><span>🔍 perception</span><span>☑ task</span></div></div>
+      <div class="arr" id="a1">→</div>
+      <div class="node" id="n-reason"><small>Verify · self-evolution VLM</small><div class="symrow" id="reasontxt"></div></div>
+      <div class="arr" id="a2">⇄</div>
+      <div class="node mem" id="n-mem"><small>Update · shared memory</small><div class="memgrid"><div class="evbox"><small>Evidence · run logs</small><div class="mlines" id="logs"></div></div><div class="skbox"><small>Skill library</small><div id="hskills"></div></div></div></div>
+      <div class="arr" id="a3">→</div>
+      <div class="node out" id="n-out"><small>Update · output → next run</small><div class="symrow" id="updtxt"></div></div>
+      <div class="arr" id="a4">→</div>
+      <div class="ring" id="ring"></div>
+      <div class="node exec" id="n-exec"><small>Executes</small><div class="big">▶ 🤖</div><div class="lbl">in the self-evolution video ↑</div></div>
+    </div></div>
+</div>
+<script src="assets/autoplay.js?v=46b1c1d9"></script><script src="assets/stepbar.js?v=e8d419a4"></script>
+<script>
+/* Harness-VLA board. The with-harness video plays CONTINUOUSLY; the panels follow its clock. Per step of the task, four phases:
+   inputs (model video · state · action · perception · task) → the harness VLM reasons → memory is read, then updated → final output goes to the robot and executes in the harness video.
+   Shown as the Run → Verify → Update cycle (inputs = Run, reasoning = Verify, memory + output = Update); the next step starts on Run again.
+   Real (from the write-up): the model alone stacks 0/3; with the harness 3/3 in sim and on the real G1. Glyph wording is a plain-language summary. */
+const BASE = [
+ { name:'Pouring salt', title:'“Season the food” — pick the shaker, orient, pour, return', obj:'salt shaker', col:'#8493a6', steps:[['pick the shaker', 'grasp', 'pick', 'current trajectory aims below the handle', 'push up more · close later'], ['orient over the bowl', 'move', 'orient', 'tilt starts before the shaker is over the bowl', 'move over the bowl first, then tilt'], ['pour', 'tilt', 'pour', 'pour angle too shallow — nothing comes out', 'tilt 20° more · hold 2 s'], ['return the shaker', 'place', 'return', 'release point is off the mat', 'shift left · lower slowly']], sim:{alone:'v_salt_alone', harness:'v_salt_harness'}, real:{alone:null, harness:'v_salt_ok'} },
+ { name:'Cleaning the whiteboard', title:'“Clean the whiteboard” — reach, keep contact, wipe clean', obj:'eraser', col:'#3d4f66', skills:['grasp', 'lift', 'align', 'clean'], use:[['grasp', 'lift'], ['align'], ['clean']], steps:[['reach the eraser', 'grasp', 'reach', 'hand is reaching past the eraser', 'pull back 4 cm · grasp from the top'], ['maintain contact', 'press', 'contact', 'eraser lifts off the board mid-stroke', 'press harder · stay 1 cm into the board'], ['wipe clean', 'sweep', 'wipe', 'strokes miss the upper marks', 'extend the sweep upward · repeat']], sim:{alone:'v_wb_alone', harness:'v_wb_harness'}, real:{alone:'v_wb_fail', harness:'v_wb_ok'} },
+ { name:'Packing a pencil box', title:'“Pack the pencil box” — place several items in sequence', obj:'pen', col:'#3d4f66', skills:['grasp', 'lift', 'align', 'drop'], use:[['grasp', 'lift'], ['align', 'drop'], ['grasp', 'lift'], ['align', 'drop']], steps:[['pick the first item', 'grasp', 'pick 1', 'grasp closes early — misses the pen', 'close later · 2 cm lower'], ['place it in the box', 'place', 'place 1', 'release would happen above the rim', 'lower into the box, then open'], ['pick the next item', 'grasp', 'pick 2', 'reaching for the item already packed', 'target the next item'], ['place it in the box', 'place', 'place 2', 'path would knock the first item', 'enter from the free side']], sim:{alone:'v_pen_alone', harness:'v_pen_harness'}, real:{alone:'v_pen_fail', harness:'v_pen_ok'} } ];
+// one example per (task, environment): the pre-trained model alone on the left, the same model with the harness on the right
+const TASKS = BASE.filter(t => t.name !== 'Pouring salt').map(t => Object.assign({}, t, { ribbon: t.name, sub: 'real robot', env: 'real', alone: t.real.alone, harness: t.real.harness }));   // real robot only — the simulation runs live on the Execution page
+let TK = TASKS[0]; const CUBES = () => TK.steps.map((s, i) => [s[0], TK.col, s[2]]);
+const PAST = [['r', '✗ earlier try: ≈ cm off'], ['g', '✓ corrected plan kept']];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// four phases per step, each a fraction of that step's slice of the video (the video never pauses while playing)
+const PH = ['inputs', 'reason', 'memory', 'output'], OFF = { inputs: 0, reason: .2, memory: .38, output: .52 }, FALLBACK = 8;
+let beats = [], idx = 0, playing = true, t0 = 0, holding = false, capT0 = 0, holdUntil = 0;
+const SPOT_MIN = 1.5;   // each highlight stays at least 2 s (user 2026-09-28)
+const MIN_HOLD = 4;   // each caption stays up at least 4 s: the video pauses at a stage change that comes sooner (user 2026-09-27)
+const CAPTION = (ph, name) => [`Playbook: ${name}`, 'Verify: self-evolution spots the error', 'Update: memory and plan fixed'][STAGE[ph]];
+const CYCLE = ['Playbook', 'Verify', 'Update'], STAGE = { inputs: 0, reason: 1, memory: 2, output: 2 };   // one Run → Verify → Update cycle per step, like the Task / Robot pages
+$('#ring').innerHTML = (() => { const C = 80, Rr = 54; return `<svg viewBox="0 0 160 160"><circle cx="${C}" cy="${C}" r="${Rr}" fill="none" stroke="#d9e0ea" stroke-width="4"/>` + CYCLE.map((nm, i) => { const a = (-90 + i * 120) * Math.PI / 180, x = C + Rr * Math.cos(a), y = C + Rr * Math.sin(a); return `<g class="cy" data-k="${i}"><title>jump to ${nm}</title><circle cx="${x}" cy="${y}" r="25"/><text x="${x}" y="${y + 4}" text-anchor="middle">${nm}</text></g>`; }).join('') + '</svg>'; })();
+$$('#ring .cy').forEach(g => g.onclick = () => { const k = beats[idx].k, ph = ['inputs', 'reason', 'memory'][+g.dataset.k]; go(beats.findIndex(y => y.k === k && y.ph === ph)); });
+const FV = $('#finvid'), BV = $('#brainvid');
+// Safari: a play() issued before the clip is ready can be dropped — retry once the clip can play
+FV.addEventListener('canplay', () => { if (playing && FV.paused && !holding) FV.play().catch(() => {}); }); BV.addEventListener('canplay', () => { if (BV.paused && BV.getAttribute('src')) BV.play().catch(() => {}); });
+function rebuild() { beats = []; CUBES().forEach((c, k) => PH.forEach(ph => beats.push({ k, ph })));
+  /* run bar (assets/stepbar.js): a dot per phase at its place in the video, big dots where a task step starts */
+  const N = CUBES().length; if (window.StepBar) StepBar.set(beats.map(b => ({ at: (b.k + OFF[b.ph]) / N, label: CAPTION(b.ph, CUBES()[b.k][0]), major: b.ph === 'inputs' })), j => { if (finished) { finished = false; setPlaying(true); BV.play().catch(() => {}); } go(j); }); }
+function segTime(b) { const N = CUBES().length, d = FV.duration || FALLBACK * N; return (b.k + OFF[b.ph]) / N * d; }
+function beatAt(t) { const N = CUBES().length, d = FV.duration || FALLBACK * N, k = Math.min(N - 1, Math.floor(t / d * N)), f = t / d * N - k, ph = f >= OFF.output ? 'output' : f >= OFF.memory ? 'memory' : f >= OFF.reason ? 'reason' : 'inputs'; return beats.findIndex(b => b.k === k && b.ph === ph); }
+function paint() { const C = CUBES(), b = beats[idx], [name, col] = C[b.k], at = PH.indexOf(b.ph), N = C.length, fix = TK.steps[b.k][4], P = x => b.ph === x;
+  $('#runs').innerHTML = C.map((c, i) => `<button class="${i === b.k ? 'on' : ''}" data-k="${i}" title="${c[0]}">${i + 1}</button>`).join(''); const cap = $('#tasktitle'), ct = CAPTION(b.ph, name); if (cap.textContent !== ct) { cap.textContent = ct; capT0 = performance.now(); cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' }); } $$('#runs button').forEach(x => x.onclick = () => go(beats.findIndex(y => y.k === +x.dataset.k)));
+  // videos + state line
+  $('#pbrain').classList.remove('act');   /* one highlight at a time: the inputs box, not the video too */ $('#brainname').textContent = name; $('#pfinal').classList.toggle('act', P('output'));
+  $('#decomp').innerHTML = C.map((c, i) => `<button class="sk ${i === b.k ? 'cur' : ''} ${i < b.k ? 'ok' : ''}" data-k="${i}" title="jump to ${c[0]}"><span>${c[2]}</span></button>`).join(''); $$('#decomp .sk').forEach(x => x.onclick = () => go(beats.findIndex(y => y.k === +x.dataset.k)));
+  // inputs row (under the model video)
+  const INP = [['video', TK.alone ? 'model alone · ×25' : 'no footage'], ['state', '23 joints'], ['action', '×25 moves'], ['percept', '🔍 ' + TK.obj], ['task', `${b.k} / ${N}`]];
+  INP.forEach(([k, txt]) => { const e = $('#in-' + k); e.classList.add('have'); e.classList.toggle('act', P('inputs')); e.querySelector('span').textContent = txt; }); $('#pin').classList.toggle('act', P('inputs'));
+  // the bed: inputs → reasoning → memory → final output → executes
+  $('#n-in').classList.toggle('act', P('inputs')); $('#a1').classList.toggle('on', P('reason'));
+  $('#n-reason').classList.toggle('act', P('reason')); $('#reasontxt').innerHTML = at >= 1 ? `<span class="s ok">☑ ${name}</span><span class="s bad">⟶ ≠ 🔍</span>` : '';
+  $('#a2').classList.toggle('on', P('memory')); memSub(performance.now());   /* memory phase: box → evidence → skill library */
+  /* beliefs removed (user 2026-09-28): shared memory = evidence + skill library, like the other pages */
+  const logs = [...PAST]; C.forEach((c, i) => { if (i < b.k) logs.push(['g', `${c[0]} ✓`]); if (i === b.k && at >= 2) logs.push(['g', '+ new target']); });
+  $('#logs').innerHTML = logs.slice(-4).reverse().map((l, i) => `<div class="ml ${l[0] === 'g' ? 'ok' : 'bad'} ${i === 0 && at >= 2 && b.ph === 'memory' ? 'cur' : ''}">${l[1]}</div>`).join('');   /* newest on top (user 2026-09-29) */
+  // skills in shared memory: the step's skills light up, and gain confidence once memory is updated
+  const pct = sk => 50 + 10 * (TK.use || []).filter((u, i) => u.includes(sk) && (i < b.k || (i === b.k && at >= 2))).length;
+  $('#hskills').innerHTML = (TK.skills || []).map(sk => { const on = ((TK.use || [])[b.k] || []).includes(sk); const lit = on && b.ph === 'memory'; return `<div class="hs ${lit ? 'on' : ''} ${lit ? 'up' : ''}"><span>${sk}</span><i><u style="width:${pct(sk)}%"></u></i><b>${pct(sk)}%</b></div>`; }).join('');
+  $('#a3').classList.toggle('on', P('output')); $('#n-out').classList.toggle('act', P('output')); $('#updtxt').innerHTML = at >= 3 ? `<span class="s fix">${fix}</span><span class="s ok">⟶′ → 🤖</span>` : '';
+  $('#a4').classList.toggle('on', P('output')); $('#n-exec').classList.toggle('act', P('output'));
+  $('#count').textContent = b.k + ' / ' + N;
+  $$('#ring .cy').forEach(g => g.classList.toggle('on', +g.dataset.k === STAGE[b.ph] && b.ph !== 'output'));   /* the ring goes quiet while the video is the highlight */
+  const bv = $('#brainvid'); $('#bph').style.display = TK.alone ? 'none' : 'flex'; if (TK.alone) { const bs = 'media/' + TK.alone + '.mp4'; if (!bv.src.endsWith(bs)) { bv.src = bs; bv.load(); bv.play().catch(() => {}); } } else { bv.pause(); bv.removeAttribute('src'); }
+  $('#fintag').textContent = TK.env === 'sim' ? 'SIM' : 'REAL'; $('#braintag').textContent = TK.env === 'sim' ? 'alone · sim' : 'alone · real';
+  $('#prog i').style.width = (idx + 1) / beats.length * 100 + '%'; }
+// go(): jump the video to that beat's moment; while playing, the video clock then drives idx
+function go(i, seek = true) { idx = Math.max(0, Math.min(beats.length - 1, i)); t0 = performance.now(); if (seek) holding = false; if (seek && FV.duration) { FV.currentTime = segTime(beats[idx]); if (playing) FV.play().catch(() => {}); } paint(); }
+function setMode(i) { TK = TASKS[i]; rebuild(); if (finished) { finished = false; setPlaying(true); } $('#ribbons').innerHTML = TASKS.map((t, ti) => `<button class="ribbon ${ti === i ? 'on' : ''}" data-i="${ti}"><b>${t.name}</b><span>${t.sub}</span></button>`).join(''); $$('.ribbon').forEach(b => b.onclick = () => setMode(+b.dataset.i));
+  const src = 'media/' + TK.harness + '.mp4'; $('#vph').style.display = TK.harness ? 'none' : 'flex'; if (TK.harness && !FV.src.endsWith(src)) { FV.src = src; FV.load(); if (playing) FV.play().catch(() => {}); } else if (TK.harness) { FV.currentTime = 0; if (playing) FV.play().catch(() => {}); } go(0, false); }
+// memory phase in two parts: Evidence, then the Skill library; the Update ring node stays lit (user 2026-09-29: no separate whole-memory highlight)
+function memSub(now) { const b = beats[idx], m = $('#n-mem'), ev = m.querySelector('.evbox'), sk = m.querySelector('.skbox'), k = b.ph === 'memory' ? Math.min(1, Math.floor((now - t0) / (SPOT_MIN * 1000))) : -1;
+  m.classList.remove('act'); ev.classList.toggle('act', k === 0); sk.classList.toggle('act', k === 1); m.classList.toggle('sk', k === 1);
+  $$('#ring .cy').forEach(g => g.classList.toggle('on', +g.dataset.k === STAGE[b.ph] && b.ph !== 'output')); }
+let finished = false;
+const setPlaying = p => { playing = p; $('#play').textContent = p ? '❚❚' : '▶'; };
+FV.addEventListener('ended', () => { if (!playing) return; finished = true; setPlaying(false); BV.pause(); go(beats.length - 1, false); });   // play once (user 2026-09-29)
+function tick(now) { memSub(now); if (playing) { if (holding) { if (now >= holdUntil) { holding = false; FV.play().catch(() => {}); } }
+    else if (FV.duration && !FV.paused) { const j = beatAt(FV.currentTime); if (j >= 0 && j !== idx) { const need = Math.max(STAGE[beats[j].ph] !== STAGE[beats[idx].ph] ? capT0 + MIN_HOLD * 1000 : 0, t0 + (beats[idx].ph === 'memory' ? 2 : 1) * SPOT_MIN * 1000); if (now < need) { FV.pause(); holding = true; holdUntil = need; } else go(j, false); } } else if (now - t0 > FALLBACK / PH.length * 1000) go(idx + 1 < beats.length ? idx + 1 : 0, false); } }
+// run bar: the current beat's dot, then the video's progress within that beat (never past the next dot, so it stays with the caption)
+const barAt = j => j >= beats.length ? 1 : (beats[j].k + OFF[beats[j].ph]) / CUBES().length;
+function loop(now) { tick(now); if (window.StepBar) { const a = barAt(idx), z = barAt(idx + 1); StepBar.update(finished ? 1 : Math.min(z, Math.max(a, FV.duration ? FV.currentTime / FV.duration : a))); } requestAnimationFrame(loop); }
+setInterval(() => { if (document.hidden) tick(performance.now()); }, 250);   // background tab: rAF stops, timers don't
+$('#play').onclick = () => { if (finished) { finished = false; setPlaying(true); BV.play().catch(() => {}); go(0); return; } setPlaying(!playing); t0 = performance.now(); if (playing) FV.play().catch(() => {}); else FV.pause(); paint(); }; $('#prev').onclick = () => go(idx - 1); $('#nextb').onclick = () => go(idx + 1 < beats.length ? idx + 1 : 0);
+addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); $('#play').click(); } if (e.key === 'ArrowRight') $('#nextb').click(); if (e.key === 'ArrowLeft') go(idx - 1); });
+setMode(0); requestAnimationFrame(loop);
+</script>
+<script src="assets/tour.js?v=995f2846"></script>
+</body></html>
